@@ -1,0 +1,49 @@
+{
+  "name": "@neleus/sonos-mcp",
+  "version": "0.2.0",
+  "description": "MCP server for Sonos: list rooms, play Spotify, line-in, pause, skip and volume. Talks to the speakers directly on your local network; no bridge, no cloud, no Spotify credentials.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "sonos",
+    "spotify",
+    "upnp",
+    "home-audio"
+  ],
+  "bin": {
+    "sonos-mcp": "./dist/index.js"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "tsc --noEmit",
+    "start": "node dist/index.js",
+    "gate": "node scripts/public-gate.mjs",
+    "hooks": "node scripts/install-hooks.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsup": "^8.0.0",
+    "typescript": "^5.7.0",
+    "vitest": "^3.0.0"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
