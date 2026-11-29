@@ -4,8 +4,10 @@
  * are listed under it. Rooms that play together form a group with one coordinator, which owns the queue and
  * the transport: play, pause and skip go to the coordinator, volume goes to the room itself.
  */
-import { attributes, tagText } from "./soap.js";
+import { attributes, elements, tagText } from "./soap.js";
 import { speakerHostFromUrl } from "./net.js";
+
+const MAX_ROOM_NAME = 64;
 
 export interface Room {
   name: string;
@@ -34,15 +36,16 @@ interface RawMember {
 export function parseTopology(envelope: string, accept?: (host: string) => boolean): Room[] {
   const state = tagText(envelope, "ZoneGroupState") ?? "";
   const rooms: Room[] = [];
-  for (const g of state.matchAll(/<ZoneGroup\b([^>]*)>([\s\S]*?)<\/ZoneGroup>/g)) {
-    const coordinatorUuid = attributes(g[1]).Coordinator ?? "";
+  for (const g of elements(state, "ZoneGroup")) {
+    const coordinatorUuid = attributes(g.attrs).Coordinator ?? "";
     const members: RawMember[] = [];
-    for (const m of g[2].matchAll(/<ZoneGroupMember\b([^>]*?)\/?>/g)) {
-      const a = attributes(m[1]);
+    for (const m of elements(g.inner, "ZoneGroupMember")) {
+      const a = attributes(m.attrs);
       members.push({
         uuid: a.UUID ?? "",
         host: a.Location ? speakerHostFromUrl(a.Location, accept) : null,
-        name: a.ZoneName ?? "",
+        // Room names come from the network: keep them short so they cannot flood a model context.
+        name: (a.ZoneName ?? "").slice(0, MAX_ROOM_NAME),
         invisible: a.Invisible === "1",
         bridge: a.IsZoneBridge === "1",
       });

@@ -37,26 +37,42 @@ export const ssdpDiscover: Discover = (timeoutMs) =>
     const found = new Set<string>();
     const sockets = localAddresses().map((address) => {
       const s = createSocket({ type: "udp4", reuseAddr: true });
-      s.on("error", () => s.close());
-      s.on("message", (msg) => {
-        const host = hostFromSsdpResponse(msg.toString("utf8"));
-        if (host) found.add(host);
-      });
-      s.bind(0, address, () => {
-        const buf = Buffer.from(SEARCH);
-        s.send(buf, SSDP_PORT, SSDP_ADDR);
-        setTimeout(() => s.send(buf, SSDP_PORT, SSDP_ADDR), 300);
-      });
-      return s;
-    });
-    setTimeout(() => {
-      for (const s of sockets) {
+      let closed = false;
+      const close = () => {
+        if (closed) return;
+        closed = true;
         try {
           s.close();
         } catch {
           /* already closed */
         }
+      };
+      const send = (buf: Buffer) => {
+        if (closed) return;
+        try {
+          s.send(buf, SSDP_PORT, SSDP_ADDR, () => undefined);
+        } catch {
+          close();
+        }
+      };
+      s.on("error", close);
+      s.on("message", (msg) => {
+        const host = hostFromSsdpResponse(msg.toString("utf8"));
+        if (host) found.add(host);
+      });
+      try {
+        s.bind(0, address, () => {
+          const buf = Buffer.from(SEARCH);
+          send(buf);
+          setTimeout(() => send(buf), 300);
+        });
+      } catch {
+        close();
       }
+      return close;
+    });
+    setTimeout(() => {
+      for (const close of sockets) close();
       resolve([...found]);
     }, timeoutMs);
   });

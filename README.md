@@ -10,8 +10,9 @@ Sonos app does. There is no bridge to install, no web server running on your
 computer, no cloud service of ours and no Spotify developer account: Spotify
 plays through the account you already linked in the Sonos app.
 
-MIT licensed. Package: `@neleus/sonos-mcp`. Works with any MCP client (Claude
-Code, Claude Desktop and others). Node.js 20 or newer.
+MIT licensed. Works with any MCP client (Claude Code, Claude Desktop and
+others). Node.js 20 or newer. The package name is `@neleus/sonos-mcp`; it is
+not on npm yet, so install it from source as below.
 
 ## What you can ask your agent
 
@@ -97,7 +98,7 @@ All optional, as environment variables:
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `SONOS_HOSTS` | (discover) | Comma-separated speaker addresses to use instead of discovery, for networks where discovery is blocked |
+| `SONOS_HOSTS` | (discover) | Comma-separated speaker addresses to use instead of discovery, for networks where discovery is blocked. Other speakers the system reports are still only used at private-network addresses |
 | `SONOS_MAX_VOLUME` | `80` | Highest volume any tool may set (0 to 100) |
 | `SONOS_TIMEOUT_MS` | `5000` | Timeout for one request to a speaker |
 | `SONOS_DISCOVERY_MS` | `3000` | How long discovery listens for speakers |
@@ -120,7 +121,8 @@ The server only speaks to Sonos speakers on port 1400 of your local network,
 using the speakers' standard UPnP control interface. Discovery sends one
 SSDP search on the local network. An address learned from the network is used
 only when it is a private-network address on port 1400, so a forged
-announcement cannot redirect it anywhere else. It runs no server of its own,
+announcement cannot redirect it anywhere else, and every answer is size-capped
+and parsed in linear time, so a forged speaker cannot stall it. It runs no server of its own,
 stores nothing on disk, and needs no credentials. Its only runtime
 dependencies are the MCP SDK and zod.
 

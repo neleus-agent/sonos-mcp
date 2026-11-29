@@ -8,13 +8,14 @@
 
 export const SONOS_PORT = 1400;
 
-/** True for RFC 1918 and link-local IPv4 literals (10/8, 172.16/12, 192.168/16, 169.254/16). */
+/** True for RFC 1918 and link-local IPv4 literals (10/8, 172.16/12, 192.168/16, 169.254/16 minus the metadata address). */
 export function isLanAddress(host: string): boolean {
   const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host);
   if (!m) return false;
   const o = m.slice(1).map(Number);
   if (o.some((n) => n > 255)) return false;
-  const [a, b] = o;
+  const [a, b, c, d] = o;
+  if (a === 169 && b === 254 && c === 169 && d === 254) return false; // cloud metadata endpoint, never a speaker
   return a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 169 && b === 254);
 }
 

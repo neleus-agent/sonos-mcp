@@ -8,7 +8,7 @@
  * favourite carries both, plus the account token Sonos expects in the description), and fall back to the
  * service list when there are none.
  */
-import { attributes, tagText, xmlEscape, xmlUnescape } from "./soap.js";
+import { attributes, elements, nextElement, tagText, xmlEscape, xmlUnescape } from "./soap.js";
 
 export type SpotifyKind = "track" | "album" | "playlist";
 export interface SpotifyRef {
@@ -44,13 +44,13 @@ export const serviceType = (sid: number): number => sid * 256 + 7;
 export function accountFromFavorites(browseEnvelope: string): Omit<SpotifyAccount, "source"> | null {
   const didl = tagText(browseEnvelope, "Result") ?? "";
   const tally = new Map<string, { sid: number; sn: number; token: string; n: number }>();
-  for (const item of didl.matchAll(/<item\b[\s\S]*?<\/item>/g)) {
-    const res = xmlUnescape(/<res\b[^>]*>([^<]*)<\/res>/.exec(item[0])?.[1] ?? "");
+  for (const item of elements(didl, "item")) {
+    const res = xmlUnescape(nextElement(item.inner, "res")?.inner ?? "");
     if (!/spotify%3a/i.test(res)) continue;
     const sid = Number(/[?&]sid=(\d+)/.exec(res)?.[1]);
     const sn = Number(/[?&]sn=(\d+)/.exec(res)?.[1]);
     if (!Number.isFinite(sid) || !Number.isFinite(sn)) continue;
-    const meta = xmlUnescape(tagText(item[0], "resMD") ?? "");
+    const meta = xmlUnescape(tagText(item.inner, "resMD") ?? "");
     const token = /_X_#Svc\d+-([^-<]+)-Token/.exec(meta)?.[1] ?? "0";
     const key = `${sid}/${sn}/${token}`;
     const t = tally.get(key) ?? { sid, sn, token, n: 0 };
@@ -64,8 +64,8 @@ export function accountFromFavorites(browseEnvelope: string): Omit<SpotifyAccoun
 /** Spotify's service id from MusicServices#ListAvailableServices, or null if Spotify is not offered. */
 export function spotifySidFromServiceList(envelope: string): number | null {
   const list = tagText(envelope, "AvailableServiceDescriptorList") ?? "";
-  for (const m of list.matchAll(/<Service\b([^>]*)>/g)) {
-    const a = attributes(m[1]);
+  for (const m of elements(list, "Service")) {
+    const a = attributes(m.attrs);
     if (a.Name === "Spotify" && a.Id) return Number(a.Id);
   }
   return null;
